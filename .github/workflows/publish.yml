@@ -7,7 +7,7 @@ on:
         description: "posts/ 아래 게시물 폴더 이름 (예: 20261201-153012)"
         required: true
   schedule:
-    - cron: "0 0 * * *"   # 매일 00:00 UTC = 09:00 KST (예약분 발행 · 늦어질 수 있음)
+    - cron: "7,37 * * * *"   # 30분마다 — 예약 시각이 지난 게시물을 발행 (GitHub 사정으로 늦어질 수 있음)
 
 permissions:
   contents: write
