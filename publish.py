@@ -3,7 +3,7 @@
 GitHub Actions 에서 실행 — posts/<post_id>/ 의 사진을 인스타 캐러셀로 발행한다.
 
   python publish.py --post 20261201-153012     # 그 게시물 하나 (지금 발행)
-  python publish.py --scheduled                # 오늘(KST) 이전 예약분 중 안 올라간 것 전부
+  python publish.py --scheduled                # 예약 시각(publish_at)이 지난 것 중 안 올라간 것 전부
 
 환경변수 (GitHub Secrets)
   IG_USER_ID       인스타 계정 ID (17841…)
@@ -170,17 +170,20 @@ def main() -> None:
         if not targets[0].is_dir():
             sys.exit(f"❌ posts/{a.post} 가 저장소에 없습니다.")
     else:
-        today = datetime.now(KST).date().isoformat()
+        now = datetime.now(KST)
         targets = []
         for d in sorted(p for p in POSTS.iterdir() if p.is_dir()) if POSTS.is_dir() else []:
             m = d / "meta.json"
             if not m.is_file() or (d / "posted.txt").exists():
                 continue
-            on = json.loads(m.read_text(encoding="utf-8")).get("publish_on")
-            if on and on <= today:
+            meta = json.loads(m.read_text(encoding="utf-8"))
+            at = meta.get("publish_at")
+            if not at and meta.get("publish_on"):
+                at = meta["publish_on"] + "T09:00+09:00"  # 시간 없이 예약한 옛 게시물 = 그날 오전 9시
+            if at and datetime.fromisoformat(at) <= now:
                 targets.append(d)
         if not targets:
-            print(f"오늘({today}) 발행할 예약 게시물이 없습니다.")
+            print(f"지금({now:%Y-%m-%d %H:%M} KST) 발행할 예약 게시물이 없습니다.")
             return
 
     failed = 0
